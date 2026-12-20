@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Jeopardy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b2019;
+      --bg-bottom: #071510;
+      --surface: rgba(14, 37, 29, 0.72);
+      --surface-solid: #102b22;
+      --tile: #7d232b;
+      --tile-hover: #942b35;
+      --tile-used: rgba(255, 255, 255, 0.035);
+      --cat-bg: rgba(20, 52, 40, 0.85);
+      --gold: #ebd08a;
+      --gold-soft: rgba(235, 208, 138, 0.16);
+      --snow: #f5f7f6;
+      --muted: rgba(245, 247, 246, 0.56);
+      --line: rgba(255, 255, 255, 0.1);
+      --line-gold: rgba(235, 208, 138, 0.28);
+      --green-btn: rgba(58, 148, 102, 0.26);
+      --green-btn-hover: rgba(58, 148, 102, 0.44);
+      --red-btn: rgba(168, 52, 62, 0.26);
+      --red-btn-hover: rgba(168, 52, 62, 0.48);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-bottom) 100%);
+      color: var(--snow);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 26px 18px;
+      gap: 14px;
+    }
+
+    @media (min-width: 960px) and (min-height: 600px) {
+      .app {
+        height: 100vh;
+      }
+      .board {
+        min-height: 0;
+      }
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 2px 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .title {
+      font-size: clamp(1.25rem, 2vw, 1.65rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--snow);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--snow);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-accent {
+      background: var(--gold);
+      color: #16130b;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .btn-accent:hover {
+      background: #f4dca0;
+      border-color: transparent;
+    }
+
+    .btn-accent.ready {
+      box-shadow: 0 0 0 4px rgba(235, 208, 138, 0.22);
+    }
+
+    .btn-quiet {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+
+    .btn-quiet:hover {
+      color: var(--snow);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: var(--red-btn);
+      border-color: rgba(235, 110, 120, 0.28);
+      color: #ffd9dc;
+    }
+
+    .btn-danger:hover {
+      background: var(--red-btn-hover);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    /* Board */
+    .board {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: minmax(64px, 0.85fr) repeat(5, minmax(52px, 1fr));
+      gap: 10px;
+    }
+
+    .category {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 12px;
+      background: var(--cat-bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      font-size: clamp(0.78rem, 1.12vw, 0.98rem);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--snow);
+      line-height: 1.28;
+      backdrop-filter: blur(6px);
+      word-break: break-word;
+    }
+
+    .tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--tile);
+      color: var(--gold);
+      font-family: var(--font);
+      font-size: clamp(1.35rem, 2.5vw, 2.2rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+      user-select: none;
+    }
+
+    .tile:hover:not(.used) {
+      background: var(--tile-hover);
+      border-color: var(--line-gold);
+      transform: translateY(-2px);
+    }
+
+    .tile:active:not(.used) {
+      transform: scale(0.985);
+    }
+
+    .tile.used {
+      background: var(--tile-used);
+      border-color: rgba(255, 255, 255, 0.04);
+      color: rgba(245, 247, 246, 0.14);
+    }
+
+    .tile.used:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(245, 247, 246, 0.4);
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .teams {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .team {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.18s ease;
+    }
+
+    .team.leading {
+      border-color: var(--line-gold);
+    }
+
+    .team-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .team-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .leader-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .team-name {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 0.8rem;
+      font-weight: 500;
+      width: 100%;
+      padding: 1px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .team-name:hover {
+      color: var(--snow);
+    }
+
+    .team-name:focus {
+      outline: none;
+      color: var(--snow);
+      border-bottom-color: var(--line-gold);
+    }
+
+    .team-score {
+      font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--snow);
+      line-height: 1.1;
+    }
+
+    .team-score.negative {
+      color: #f39ca3;
+    }
+
+    .team-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .score-btn {
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: var(--snow);
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .score-btn:active {
+      transform: scale(0.94);
+    }
+
+    .score-btn.minus {
+      background: var(--red-btn);
+      color: #ffd9dc;
+    }
+
+    .score-btn.minus:hover {
+      background: var(--red-btn-hover);
+    }
+
+    .score-btn.plus {
+      background: var(--green-btn);
+      color: #d6f7e5;
+    }
+
+    .score-btn.plus:hover {
+      background: var(--green-btn-hover);
+    }
+
+    .team-remove {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: #172f26;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .team:hover .team-remove,
+    .team:focus-within .team-remove {
+      opacity: 1;
+    }
+
+    .team-remove:hover {
+      background: #8f2933;
+      color: #fff;
+    }
+
+    .score-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-select {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--font);
+      font-size: 0.76rem;
+      font-weight: 500;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .step-select:hover {
+      color: var(--snow);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .undo-link {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-family: var(--font);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 4px;
+      opacity: 0.85;
+    }
+
+    .undo-link:hover {
+      opacity: 1;
+    }
+
+    /* Modals */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(5, 16, 12, 0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    .backdrop.open {
+      display: flex;
+      animation: fadeIn 0.16s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 1020px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      animation: riseIn 0.2s ease;
+    }
+
+    .clue-modal {
+      max-width: 1040px;
+      min-height: min(600px, 82vh);
+      background: #611a21;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .clue-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .clue-meta .val {
+      color: var(--gold);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clue-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 52px;
+      gap: 28px;
+    }
+
+    .clue-text {
+      font-size: clamp(1.5rem, 3vw, 2.55rem);
+      font-weight: 500;
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      color: var(--snow);
+      max-width: 840px;
+    }
+
+    .answer-box {
+      padding: 18px 28px;
+      border-radius: 14px;
+      background: rgba(11, 32, 25, 0.82);
+      border: 1px solid var(--line-gold);
+      max-width: 720px;
+      width: 100%;
+      animation: riseIn 0.18s ease;
+    }
+
+    .answer-text {
+      font-size: clamp(1.3rem, 2.3vw, 1.95rem);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--gold);
+    }
+
+    .answer-ref {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .modal-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 24px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .award-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .award-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 6px 5px 12px;
+      border-radius: 999px;
+      background: rgba(11, 32, 25, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .award-chip .score-btn {
+      height: 26px;
+      min-width: 48px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+    }
+
+    .foot-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .keys {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.42);
+      letter-spacing: 0.02em;
+    }
+
+    /* Final Jeopardy */
+    .stage-pills {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .stage-pill {
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+    }
+
+    .stage-pill.active {
+      background: var(--gold);
+      border-color: transparent;
+      color: #16130b;
+      font-weight: 600;
+    }
+
+    .wager-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .wager-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(11, 32, 25, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .wager-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .wager-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wager-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--snow);
+      font-family: var(--font);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wager-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .outcome-btns {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .outcome-btns .btn {
+      flex: 1;
+      padding: 7px 8px;
+      font-size: 0.78rem;
+    }
+
+    .outcome-btns .btn.right {
+      background: #237c52;
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .outcome-btns .btn.wrong {
+      background: #a32c37;
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .winner-box {
+      padding: 16px 24px;
+      border-radius: 14px;
+      background: rgba(11, 32, 25, 0.85);
+      border: 1px solid var(--line-gold);
+      text-align: center;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    .winner-box h3 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    /* Editor Modal */
+    .editor-modal {
+      max-width: 1060px;
+      height: min(84vh, 800px);
+    }
+
+    .modal-head h2 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 24px 0;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .tab {
+      font-family: var(--font);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 10px 14px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab:hover {
+      color: var(--snow);
+    }
+
+    .tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    .editor-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .paste-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .paste-area {
+      width: 100%;
+      min-height: 360px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.24);
+      color: var(--snow);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .paste-area:focus {
+      outline: none;
+      border-color: var(--line-gold);
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hint code {
+      color: var(--gold);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .preview {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.18);
+      max-height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preview-empty {
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+      padding: 48px 16px;
+    }
+
+    .p-cat {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .p-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .p-row {
+      font-size: 0.75rem;
+      color: rgba(245, 247, 246, 0.75);
+      padding: 2px 0;
+      line-height: 1.35;
+    }
+
+    .p-status {
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .p-status.ok {
+      background: rgba(58, 148, 102, 0.18);
+      color: #bcefd2;
+    }
+
+    .p-status.warn {
+      background: rgba(235, 208, 138, 0.12);
+      color: var(--gold);
+    }
+
+    .input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--snow);
+      font-family: var(--font);
+      font-size: 0.85rem;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--line-gold);
+    }
+
+    .block {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 52px 1.6fr 1.1fr 0.75fr;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .form-val {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editor-foot {
+      display: flex;
+      justify-content: flex-end;
+      padding: 14px 24px;
+      border-top: 1px solid var(--line);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Confirm */
+    .confirm-modal {
+      max-width: 380px;
+      padding: 24px;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .confirm-modal h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .confirm-modal p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      z-index: 90;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #143629;
+      border: 1px solid var(--line-gold);
+      color: var(--snow);
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .text-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 960px) {
+      .paste-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 46px 1fr; }
+      .form-row .span-m { grid-column: 2; }
+      .scoreboard { flex-direction: column; }
+      .score-side { flex-direction: row; justify-content: center; }
+    }
+
+    @media (max-width: 660px) {
+      .app { padding: 12px; gap: 10px; }
+      .board { gap: 6px; grid-template-rows: minmax(52px, auto) repeat(5, minmax(46px, 1fr)); }
+      .category { font-size: 0.64rem; padding: 6px 4px; }
+      .tile { font-size: 1.05rem; }
+      .clue-body { padding: 26px 20px; }
+      .team { flex-direction: column; align-items: center; text-align: center; }
+      .team-name-row { justify-content: center; }
+      .team-name { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <header class="header">
+      <h1 class="title" id="gameTitle">Christmas Jeopardy</h1>
+      <div class="header-actions">
+        <button class="btn" id="openEditorBtn" type="button">Edit</button>
+        <button class="btn btn-accent" id="finalBtn" type="button">Final</button>
+        <button class="btn btn-quiet" id="resetBtn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="board" id="board" role="grid" aria-label="Jeopardy Board"></main>
+
+    <section class="scoreboard" aria-label="Scores">
+      <div class="teams" id="teams"></div>
+      <div class="score-side">
+        <button class="btn" id="addTeamBtn" type="button">+ Team</button>
+        <select class="step-select" id="stepSelect" aria-label="Point step">
+          <option value="100">±100</option>
+          <option value="200">±200</option>
+          <option value="50">±50</option>
+          <option value="500">±500</option>
+        </select>
+        <button class="undo-link" id="undoBtn" type="button" style="display:none;">Undo</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Clue Modal -->
+  <div class="backdrop" id="clueModal" role="dialog" aria-modal="true" aria-labelledby="clueCat">
+    <div class="modal clue-modal">
+      <div class="modal-head">
+        <div class="clue-meta">
+          <span id="clueCat">Category</span>
+          <span>&middot;</span>
+          <span class="val" id="clueVal">$100</span>
+        </div>
+        <button class="btn btn-quiet btn-icon" id="closeClueBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="clue-body">
+        <div class="clue-text" id="clueText"></div>
+        <div class="answer-box" id="answerBox" style="display:none;">
+          <div class="answer-text" id="answerText"></div>
+          <div class="answer-ref" id="answerRef" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="award-row" id="awardRow"></div>
+        <div class="foot-actions">
+          <span class="keys">Space &middot; Esc</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-quiet" id="toggleUsedBtn" type="button">Restore</button>
+            <button class="btn btn-accent" id="revealBtn" type="button">Reveal</button>
+            <button class="btn" id="doneClueBtn" type="button">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Jeopardy Modal -->
+  <div class="backdrop" id="finalModal" role="dialog" aria-modal="true" aria-labelledby="finalCatLabel">
+    <div class="modal clue-modal">
+      <div class="modal-head">
+        <div class="clue-meta">
+          <span>Final</span>
+          <span>&middot;</span>
+          <span class="val" id="finalCatLabel">Category</span>
+        </div>
+        <button class="btn btn-quiet btn-icon" id="closeFinalBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="clue-body" style="padding: 28px 36px; gap: 22px;">
+        <div class="stage-pills">
+          <button class="stage-pill" data-stage="wager" type="button">Wagers</button>
+          <button class="stage-pill" data-stage="clue" type="button">Clue</button>
+          <button class="stage-pill" data-stage="answer" type="button">Answer</button>
+        </div>
+
+        <div id="finalWagerPane" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:20px;">
+          <div style="font-size:clamp(1.6rem,3vw,2.5rem);font-weight:600;letter-spacing:-0.02em;color:var(--gold);" id="finalBigCat"></div>
+          <div class="wager-grid" id="wagerGrid"></div>
+        </div>
+
+        <div id="finalCluePane" style="display:none;width:100%;flex-direction:column;align-items:center;">
+          <div class="clue-text" id="finalClueText"></div>
+        </div>
+
+        <div id="finalAnswerPane" style="display:none;width:100%;flex-direction:column;align-items:center;gap:18px;">
+          <div class="answer-box">
+            <div class="answer-text" id="finalAnswerText"></div>
+            <div class="answer-ref" id="finalAnswerRef" style="display:none;"></div>
+          </div>
+          <div class="wager-grid" id="outcomeGrid"></div>
+          <div class="winner-box" id="winnerBox" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="foot-actions">
+          <button class="btn btn-quiet" id="finalPrevBtn" type="button">Back</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-accent" id="finalNextBtn" type="button">Next</button>
+            <button class="btn btn-accent" id="finalApplyBtn" type="button" style="display:none;">Apply Scores</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor Modal -->
+  <div class="backdrop" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="modal editor-modal">
+      <div class="modal-head">
+        <h2 id="editorTitle">Questions</h2>
+        <button class="btn btn-quiet btn-icon" id="closeEditorBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="paste" type="button">Paste</button>
+        <button class="tab" data-tab="form" type="button">Form</button>
+        <button class="tab" data-tab="file" type="button">File</button>
+      </div>
+
+      <div class="editor-body">
+        <div class="panel active" id="panel-paste">
+          <div class="paste-grid">
+            <div>
+              <div class="label-row">
+                <span>Paste text or JSON</span>
+                <button class="text-link" id="templateBtn" type="button">Template</button>
+              </div>
+              <textarea
+                id="pasteInput"
+                class="paste-area"
+                placeholder="Category: Nativity
+100: Clue | Answer | Luke 2:7
+200: Clue | Answer
+...
+
+Final Jeopardy: Category
+Clue | Answer | Verse"
+              ></textarea>
+              <div class="hint">
+                <code>Category:</code> &middot; <code>100: Clue | Answer | Verse</code> &middot; <code>Q: / A: / Ref:</code> &middot; <code>Final Jeopardy:</code>
+              </div>
+            </div>
+
+            <div>
+              <div class="label-row">
+                <span>Preview</span>
+                <span id="previewCount"></span>
+              </div>
+              <div class="preview" id="pastePreview">
+                <div class="preview-empty">Preview appears here.</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button class="btn btn-accent" id="applyPasteBtn" type="button" style="flex:1;">Load Board</button>
+                <button class="btn" id="copyCurrentBtn" type="button">Copy Current</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-form">
+          <div style="margin-bottom:14px;">
+            <div class="label-row"><span>Title</span></div>
+            <input class="input" id="titleInput" type="text" placeholder="Christmas Jeopardy" />
+          </div>
+          <div id="formContainer"></div>
+        </div>
+
+        <div class="panel" id="panel-file">
+          <div style="max-width:460px;display:flex;flex-direction:column;gap:12px;">
+            <div class="block" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <span style="font-size:0.88rem;font-weight:500;">Export JSON</span>
+              <button class="btn btn-accent" id="exportBtn" type="button">Download</button>
+            </div>
+            <div class="block" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <span style="font-size:0.88rem;font-weight:500;">Import JSON</span>
+              <input type="file" id="importInput" accept=".json,application/json" style="display:none;" />
+              <button class="btn" id="importBtn" type="button">Choose File</button>
+            </div>
+            <div class="block" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <span style="font-size:0.88rem;font-weight:500;">Clear clues</span>
+              <button class="btn btn-danger" id="clearBtn" type="button">Clear</button>
+            </div>
+            <div class="block" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <span style="font-size:0.88rem;font-weight:500;">Restore sample</span>
+              <button class="btn" id="restoreBtn" type="button">Restore</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <button class="btn btn-accent" id="saveEditorBtn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="backdrop" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="modal confirm-modal">
+      <h3 id="confirmTitle">Confirm</h3>
+      <p id="confirmMsg"></p>
+      <div class="confirm-actions">
+        <button class="btn" id="confirmCancel" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'christian_christmas_jeopardy_v1';
+      const VALUES = [100, 200, 300, 400, 500];
+
+      const DEFAULT_GAME = {
+        title: 'Christmas Jeopardy',
+        isSample: true,
+        categories: [
+          {
+            name: 'Prophecies',
+            clues: [
+              { value: 100, q: 'This prophet foretold that a virgin would conceive and give birth to a son called Immanuel.', a: 'Who is Isaiah?', ref: 'Isaiah 7:14' },
+              { value: 200, q: 'This minor prophet named Bethlehem Ephrathah as the birthplace of the coming ruler of Israel.', a: 'Who is Micah?', ref: 'Micah 5:2' },
+              { value: 300, q: 'In Isaiah 9:6, the promised child is called Wonderful Counselor, Mighty God, Everlasting Father, and this.', a: 'What is Prince of Peace?', ref: 'Isaiah 9:6' },
+              { value: 400, q: 'Matthew cites Hosea 11:1 when Joseph and Mary bring Jesus back from this country.', a: 'What is Egypt?', ref: 'Matthew 2:15; Hosea 11:1' },
+              { value: 500, q: 'Jeremiah pictured weeping in Ramah, linked to Herod\u2019s decree\u2014whose weeping did Jeremiah name?', a: 'Who is Rachel?', ref: 'Jeremiah 31:15; Matthew 2:17\u201318' }
+            ]
+          },
+          {
+            name: 'Nativity',
+            clues: [
+              { value: 100, q: 'This angel visited both Zechariah and Mary to announce the coming births of John and Jesus.', a: 'Who is Gabriel?', ref: 'Luke 1:19, 26' },
+              { value: 200, q: 'Because there was no guest room available in Bethlehem, Mary laid newborn Jesus in this.', a: 'What is a manger?', ref: 'Luke 2:7' },
+              { value: 300, q: 'This Roman emperor issued the census decree that brought Joseph and Mary to Bethlehem.', a: 'Who is Caesar Augustus?', ref: 'Luke 2:1' },
+              { value: 400, q: 'When Mary greeted Elizabeth, baby John the Baptist did this inside Elizabeth\u2019s womb.', a: 'What is leaped for joy?', ref: 'Luke 1:41, 44' },
+              { value: 500, q: 'These two devout people at the temple praised God when Joseph and Mary presented baby Jesus.', a: 'Who are Simeon and Anna?', ref: 'Luke 2:25\u201338' }
+            ]
+          },
+          {
+            name: 'Carols',
+            clues: [
+              { value: 100, q: '\u201CSleep in heavenly peace\u201D closes the first verse of this carol written in Austria in 1818.', a: 'What is \u201CSilent Night\u201D?', ref: 'Luke 2:12' },
+              { value: 200, q: 'Charles Wesley wrote this carol proclaiming, \u201CGlory to the newborn King!\u201D', a: 'What is \u201CHark! The Herald Angels Sing\u201D?', ref: 'Luke 2:14' },
+              { value: 300, q: 'Isaac Watts\u2019 carol \u201CJoy to the World\u201D was inspired by this Old Testament Psalm.', a: 'What is Psalm 98?', ref: 'Psalm 98:4\u20139' },
+              { value: 400, q: 'This carol invites believers to \u201Ccome and behold Him, born the King of angels.\u201D', a: 'What is \u201CO Come, All Ye Faithful\u201D?', ref: 'Luke 2:15\u201316' },
+              { value: 500, q: 'In \u201CO Holy Night,\u201D finish the line: \u201CLong lay the world in sin and error pining, till He appeared and\u2026\u201D', a: 'What is \u201Cthe soul felt its worth\u201D?', ref: 'John 1:14' }
+            ]
+          },
+          {
+            name: 'Names',
+            clues: [
+              { value: 100, q: 'The name \u201CImmanuel\u201D translates to this three-word promise.', a: 'What is \u201CGod with us\u201D?', ref: 'Matthew 1:23' },
+              { value: 200, q: 'The angel told Joseph to name the child Jesus, from a Hebrew name meaning this.', a: 'What is \u201CThe Lord saves\u201D?', ref: 'Matthew 1:21' },
+              { value: 300, q: 'John 1:1 introduces Jesus not as a baby in a manger, but by this Greek title (\u201CLogos\u201D).', a: 'What is \u201Cthe Word\u201D?', ref: 'John 1:1, 14' },
+              { value: 400, q: 'When the Magi arrived in Jerusalem, they asked where to find the child born with this royal title.', a: 'What is \u201CKing of the Jews\u201D?', ref: 'Matthew 2:2' },
+              { value: 500, q: 'Zechariah\u2019s song in Luke 1 calls the Messiah this shining image that breaks into darkness from on high.', a: 'What is the rising sun (or Dayspring)?', ref: 'Luke 1:78' }
+            ]
+          },
+          {
+            name: 'Journeys',
+            clues: [
+              { value: 100, q: 'Joseph and Mary traveled south from this Galilean town to Bethlehem for the census.', a: 'What is Nazareth?', ref: 'Luke 2:4' },
+              { value: 200, q: 'Alongside gold and frankincense, this fragrant burial resin was the third gift of the Magi.', a: 'What is myrrh?', ref: 'Matthew 2:11' },
+              { value: 300, q: 'Matthew never says there were three Magi\u2014tradition assumes three because of this detail.', a: 'What is the number of gifts?', ref: 'Matthew 2:11' },
+              { value: 400, q: 'The Magi avoided King Herod and returned home by another route because of this.', a: 'What is a warning in a dream?', ref: 'Matthew 2:12' },
+              { value: 500, q: 'Frankincense was burned in temple worship by this group, pointing to Jesus\u2019 role as High Priest.', a: 'Who are the priests?', ref: 'Exodus 30:34\u201336; Hebrews 4:14' }
+            ]
+          }
+        ],
+        finalJeopardy: {
+          category: 'The Incarnation',
+          q: 'In Philippians 2:7, Jesus made Himself nothing by taking on this very nature.',
+          a: 'What is the very nature of a servant?',
+          ref: 'Philippians 2:6\u20138'
+        }
+      };
+
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+
+      function createEmptyState() {
+        return {
+          game: clone(DEFAULT_GAME),
+          used: {},
+          teams: [
+            { id: 't1', name: 'Team 1', score: 0 },
+            { id: 't2', name: 'Team 2', score: 0 },
+            { id: 't3', name: 'Team 3', score: 0 }
+          ],
+          scoreStep: 100,
+          finalWagers: {},
+          finalOutcomes: {},
+          finalApplied: false
+        };
+      }
+
+      let state = loadState();
+      let activeClue = null;
+      let answerShown = false;
+      let finalStage = 'wager';
+      let lastScores = null;
+      let parsedDraft = null;
+      let confirmFn = null;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createEmptyState();
+          const p = JSON.parse(raw);
+          if (!p || !p.game || !Array.isArray(p.game.categories)) return createEmptyState();
+          while (p.game.categories.length < 5) {
+            p.game.categories.push({
+              name: `Category ${p.game.categories.length + 1}`,
+              clues: VALUES.map((v) => ({ value: v, q: '', a: '', ref: '' }))
+            });
+          }
+          p.game.categories = p.game.categories.slice(0, 5).map((cat, idx) => ({
+            name: cat.name || `Category ${idx + 1}`,
+            clues: VALUES.map((v, r) => {
+              const ex = (cat.clues && cat.clues[r]) || {};
+              return { value: v, q: ex.q || '', a: ex.a || '', ref: ex.ref || '' };
+            })
+          }));
+          if (!p.game.finalJeopardy) p.game.finalJeopardy = { category: 'Final', q: '', a: '', ref: '' };
+          if (!Array.isArray(p.teams) || !p.teams.length) p.teams = createEmptyState().teams;
+          p.used = p.used || {};
+          p.finalWagers = p.finalWagers || {};
+          p.finalOutcomes = p.finalOutcomes || {};
+          if (!p.scoreStep) p.scoreStep = 100;
+          return p;
+        } catch {
+          return createEmptyState();
+        }
+      }
+
+      const save = () => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      };
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      const fmt = (n) => `${n < 0 ? '\u2212' : ''}$${Math.abs(n).toLocaleString()}`;
+
+      function confirmDialog(title, msg, fn, okText = 'Confirm') {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMsg').textContent = msg;
+        document.getElementById('confirmOk').textContent = okText;
+        confirmFn = fn;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.remove('open');
+        confirmFn = null;
+      }
+
+      function render() {
+        document.getElementById('gameTitle').textContent = state.game.title || 'Christmas Jeopardy';
+        document.title = state.game.title || 'Christmas Jeopardy';
+        const usedCount = Object.keys(state.used).filter((k) => state.used[k]).length;
+        document.getElementById('finalBtn').classList.toggle('ready', usedCount === 25);
+        document.getElementById('stepSelect').value = String(state.scoreStep);
+        document.getElementById('undoBtn').style.display = lastScores ? 'inline-block' : 'none';
+        renderBoard();
+        renderTeams();
+      }
+
+      function renderBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        state.game.categories.forEach((cat) => {
+          const el = document.createElement('div');
+          el.className = 'category';
+          el.textContent = cat.name || '';
+          board.appendChild(el);
+        });
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const key = `${c}-${r}`;
+            const clue = state.game.categories[c].clues[r];
+            const used = Boolean(state.used[key]);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tile' + (used ? ' used' : '');
+            btn.textContent = `$${clue.value}`;
+            btn.setAttribute('aria-label', `${state.game.categories[c].name} $${clue.value}`);
+            btn.addEventListener('click', () => openClue(c, r));
+            board.appendChild(btn);
+          }
+        }
+      }
+
+      function renderTeams() {
+        const wrap = document.getElementById('teams');
+        wrap.innerHTML = '';
+        const max = Math.max(...state.teams.map((t) => t.score));
+        const showLead = state.teams.length > 1 && max > 0;
+        const step = Number(state.scoreStep) || 100;
+
+        state.teams.forEach((t) => {
+          const card = document.createElement('div');
+          const leading = showLead && t.score === max;
+          card.className = 'team' + (leading ? ' leading' : '');
+
+          if (state.teams.length > 1) {
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'team-remove';
+            rm.textContent = '\u00D7';
+            rm.setAttribute('aria-label', 'Remove team');
+            rm.addEventListener('click', () => {
+              state.teams = state.teams.filter((x) => x.id !== t.id);
+              delete state.finalWagers[t.id];
+              delete state.finalOutcomes[t.id];
+              save();
+              renderTeams();
+            });
+            card.appendChild(rm);
+          }
+
+          const info = document.createElement('div');
+          info.className = 'team-info';
+
+          const nameRow = document.createElement('div');
+          nameRow.className = 'team-name-row';
+          if (leading) {
+            const dot = document.createElement('span');
+            dot.className = 'leader-dot';
+            nameRow.appendChild(dot);
+          }
+          const nameIn = document.createElement('input');
+          nameIn.type = 'text';
+          nameIn.className = 'team-name';
+          nameIn.id = `team-${t.id}`;
+          nameIn.name = `team-${t.id}`;
+          nameIn.value = t.name;
+          nameIn.setAttribute('aria-label', 'Team name');
+          nameIn.addEventListener('change', () => {
+            t.name = nameIn.value.trim() || 'Team';
+            nameIn.value = t.name;
+            save();
+          });
+          nameRow.appendChild(nameIn);
+
+          const sc = document.createElement('div');
+          sc.className = 'team-score' + (t.score < 0 ? ' negative' : '');
+          sc.textContent = fmt(t.score);
+
+          info.appendChild(nameRow);
+          info.appendChild(sc);
+
+          const btns = document.createElement('div');
+          btns.className = 'team-btns';
+          const minus = document.createElement('button');
+          minus.type = 'button';
+          minus.className = 'score-btn minus';
+          minus.textContent = `\u2212`;
+          minus.setAttribute('aria-label', `Subtract ${step}`);
+          minus.addEventListener('click', () => addScore(t.id, -step));
+
+          const plus = document.createElement('button');
+          plus.type = 'button';
+          plus.className = 'score-btn plus';
+          plus.textContent = '+';
+          plus.setAttribute('aria-label', `Add ${step}`);
+          plus.addEventListener('click', () => addScore(t.id, step));
+
+          btns.appendChild(minus);
+          btns.appendChild(plus);
+
+          card.appendChild(info);
+          card.appendChild(btns);
+          wrap.appendChild(card);
+        });
+
+        document.getElementById('addTeamBtn').disabled = state.teams.length >= 6;
+      }
+
+      function snapshot() {
+        lastScores = state.teams.map((t) => ({ id: t.id, score: t.score }));
+        document.getElementById('undoBtn').style.display = 'inline-block';
+      }
+
+      function addScore(id, delta, note) {
+        const t = state.teams.find((x) => x.id === id);
+        if (!t) return;
+        snapshot();
+        t.score += delta;
+        save();
+        renderTeams();
+        renderAwards();
+        if (note) toast(note);
+      }
+
+      // Clue Modal
+      function openClue(c, r) {
+        activeClue = { c, r };
+        answerShown = false;
+        const cat = state.game.categories[c];
+        const clue = cat.clues[r];
+        state.used[`${c}-${r}`] = true;
+        save();
+        render();
+
+        document.getElementById('clueCat').textContent = cat.name || `Category ${c + 1}`;
+        document.getElementById('clueVal').textContent = `$${clue.value}`;
+        document.getElementById('clueText').textContent = clue.q.trim() || 'Empty clue';
+        document.getElementById('answerText').textContent = clue.a.trim() || 'Empty answer';
+        const ref = document.getElementById('answerRef');
+        if (clue.ref && clue.ref.trim()) {
+          ref.textContent = clue.ref.trim();
+          ref.style.display = 'block';
+        } else {
+          ref.style.display = 'none';
+        }
+        document.getElementById('answerBox').style.display = 'none';
+        document.getElementById('revealBtn').textContent = 'Reveal';
+        document.getElementById('toggleUsedBtn').textContent = 'Restore';
+        renderAwards();
+        document.getElementById('clueModal').classList.add('open');
+      }
+
+      function renderAwards() {
+        if (!activeClue) return;
+        const val = state.game.categories[activeClue.c].clues[activeClue.r].value;
+        const row = document.getElementById('awardRow');
+        row.innerHTML = '';
+        state.teams.forEach((t) => {
+          const chip = document.createElement('div');
+          chip.className = 'award-chip';
+          const lbl = document.createElement('span');
+          lbl.textContent = `${t.name} ${fmt(t.score)}`;
+          const m = document.createElement('button');
+          m.type = 'button';
+          m.className = 'score-btn minus';
+          m.textContent = `\u2212${val}`;
+          m.addEventListener('click', () => addScore(t.id, -val, `${t.name} \u2212$${val}`));
+          const p = document.createElement('button');
+          p.type = 'button';
+          p.className = 'score-btn plus';
+          p.textContent = `+${val}`;
+          p.addEventListener('click', () => addScore(t.id, val, `${t.name} +$${val}`));
+          chip.appendChild(lbl);
+          chip.appendChild(m);
+          chip.appendChild(p);
+          row.appendChild(chip);
+        });
+      }
+
+      function toggleAnswer() {
+        if (!activeClue) return;
+        answerShown = !answerShown;
+        document.getElementById('answerBox').style.display = answerShown ? 'block' : 'none';
+        document.getElementById('revealBtn').textContent = answerShown ? 'Hide' : 'Reveal';
+      }
+
+      function closeClue() {
+        document.getElementById('clueModal').classList.remove('open');
+        activeClue = null;
+      }
+
+      // Final Modal
+      function openFinal() {
+        finalStage = 'wager';
+        renderFinal();
+        document.getElementById('finalModal').classList.add('open');
+      }
+
+      function closeFinal() {
+        document.getElementById('finalModal').classList.remove('open');
+      }
+
+      function renderFinal() {
+        const fj = state.game.finalJeopardy || { category: 'Final', q: '', a: '', ref: '' };
+        document.getElementById('finalCatLabel').textContent = fj.category || 'Final';
+        document.getElementById('finalBigCat').textContent = fj.category || 'Final';
+        document.getElementById('finalClueText').textContent = fj.q.trim() || 'Empty clue';
+        document.getElementById('finalAnswerText').textContent = fj.a.trim() || 'Empty answer';
+        const ref = document.getElementById('finalAnswerRef');
+        if (fj.ref && fj.ref.trim()) {
+          ref.textContent = fj.ref.trim();
+          ref.style.display = 'block';
+        } else {
+          ref.style.display = 'none';
+        }
+
+        document.querySelectorAll('.stage-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.stage === finalStage);
+        });
+        document.getElementById('finalWagerPane').style.display = finalStage === 'wager' ? 'flex' : 'none';
+        document.getElementById('finalCluePane').style.display = finalStage === 'clue' ? 'flex' : 'none';
+        document.getElementById('finalAnswerPane').style.display = finalStage === 'answer' ? 'flex' : 'none';
+
+        document.getElementById('finalPrevBtn').style.visibility = finalStage === 'wager' ? 'hidden' : 'visible';
+        document.getElementById('finalNextBtn').style.display = finalStage === 'answer' ? 'none' : 'inline-flex';
+        document.getElementById('finalApplyBtn').style.display = finalStage === 'answer' ? 'inline-flex' : 'none';
+
+        const wg = document.getElementById('wagerGrid');
+        wg.innerHTML = '';
+        state.teams.forEach((t) => {
+          const card = document.createElement('div');
+          card.className = 'wager-card';
+          const nm = document.createElement('div');
+          nm.className = 'wager-name';
+          nm.textContent = t.name;
+          const sub = document.createElement('div');
+          sub.className = 'wager-sub';
+          sub.textContent = fmt(t.score);
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.min = '0';
+          inp.step = '50';
+          inp.placeholder = 'Wager';
+          inp.className = 'wager-input';
+          inp.value = state.finalWagers[t.id] ?? '';
+          inp.addEventListener('input', () => {
+            const v = parseInt(inp.value, 10);
+            state.finalWagers[t.id] = isNaN(v) ? 0 : Math.max(0, v);
+            save();
+          });
+          card.appendChild(nm);
+          card.appendChild(sub);
+          card.appendChild(inp);
+          wg.appendChild(card);
+        });
+
+        const og = document.getElementById('outcomeGrid');
+        og.innerHTML = '';
+        state.teams.forEach((t) => {
+          const w = Number(state.finalWagers[t.id] || 0);
+          const out = state.finalOutcomes[t.id] || null;
+          const card = document.createElement('div');
+          card.className = 'wager-card';
+          const nm = document.createElement('div');
+          nm.className = 'wager-name';
+          nm.textContent = t.name;
+          const sub = document.createElement('div');
+          sub.className = 'wager-sub';
+          sub.textContent = fmt(w);
+          const btns = document.createElement('div');
+          btns.className = 'outcome-btns';
+          const rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.className = 'btn' + (out === 'right' ? ' right' : '');
+          rBtn.textContent = `+${w}`;
+          rBtn.addEventListener('click', () => {
+            state.finalOutcomes[t.id] = out === 'right' ? null : 'right';
+            save();
+            renderFinal();
+          });
+          const wBtn = document.createElement('button');
+          wBtn.type = 'button';
+          wBtn.className = 'btn' + (out === 'wrong' ? ' wrong' : '');
+          wBtn.textContent = `\u2212${w}`;
+          wBtn.addEventListener('click', () => {
+            state.finalOutcomes[t.id] = out === 'wrong' ? null : 'wrong';
+            save();
+            renderFinal();
+          });
+          btns.appendChild(rBtn);
+          btns.appendChild(wBtn);
+          card.appendChild(nm);
+          card.appendChild(sub);
+          card.appendChild(btns);
+          og.appendChild(card);
+        });
+
+        const wb = document.getElementById('winnerBox');
+        if (state.finalApplied) {
+          const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+          const top = sorted[0].score;
+          const wins = sorted.filter((t) => t.score === top).map((t) => t.name);
+          wb.style.display = 'block';
+          wb.innerHTML = '';
+          const h3 = document.createElement('h3');
+          h3.textContent = wins.join(' & ');
+          const p = document.createElement('div');
+          p.style.cssText = 'font-size:0.86rem;color:var(--muted);';
+          p.textContent = sorted.map((t) => `${t.name} ${fmt(t.score)}`).join('  \u00B7  ');
+          wb.appendChild(h3);
+          wb.appendChild(p);
+        } else {
+          wb.style.display = 'none';
+        }
+      }
+
+      // Parser
+      function parseBulk(raw) {
+        const text = raw.replace(/\r\n/g, '\n').trim();
+        if (!text) return null;
+        if (text.startsWith('{') || text.startsWith('[')) {
+          try {
+            const obj = JSON.parse(text);
+            if (obj && Array.isArray(obj.categories)) return normalizeGame(obj);
+          } catch {}
+        }
+
+        const lines = text.split('\n');
+        const categories = [];
+        let curCat = null;
+        let inFinal = false;
+        let fj = { category: 'Final', q: '', a: '', ref: '' };
+        let pending = null;
+        let customTitle = null;
+
+        const flush = () => {
+          if (!pending) return;
+          if (pending.q || pending.a) {
+            if (inFinal) {
+              if (pending.q) fj.q = pending.q;
+              if (pending.a) fj.a = pending.a;
+              if (pending.ref) fj.ref = pending.ref;
+            } else {
+              if (!curCat) {
+                curCat = { name: `Category ${categories.length + 1}`, clues: [] };
+                categories.push(curCat);
+              }
+              curCat.clues.push(pending);
+            }
+          }
+          pending = null;
+        };
+
+        const addCat = (name) => {
+          flush();
+          inFinal = false;
+          curCat = { name: name.trim() || `Category ${categories.length + 1}`, clues: [] };
+          categories.push(curCat);
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) {
+            if (pending && pending.q && pending.a) flush();
+            continue;
+          }
+          const tMatch = line.match(/^(?:game\s+)?title\s*:\s*(.+)$/i);
+          if (tMatch && !categories.length && !curCat) {
+            customTitle = tMatch[1].trim();
+            continue;
+          }
+          const fMatch = line.match(/^(?:#+\s*)?final\s+jeopardy(?:\s*[:\-–—]\s*(.*))?$/i);
+          if (fMatch) {
+            flush();
+            inFinal = true;
+            if (fMatch[1] && fMatch[1].trim()) fj.category = fMatch[1].trim();
+            continue;
+          }
+          const cMatch = line.match(/^(?:category|cat)\s*\d*\s*[:\-–—]\s*(.+)$/i);
+          const hMatch = line.match(/^#{1,3}\s+(.+)$/);
+          if (cMatch) { addCat(cMatch[1]); continue; }
+          if (hMatch) { addCat(hMatch[1]); continue; }
+          if (inFinal) {
+            const fc = line.match(/^category\s*:\s*(.+)$/i);
+            if (fc) { fj.category = fc[1].trim(); continue; }
+          }
+
+          const s = line.replace(/^[\u2022\-\*]\s+/, '').trim();
+          if (s.includes('|')) {
+            const parts = s.split('|').map((p) => p.trim());
+            const vm = parts[0].match(/^\$?(100|200|300|400|500)\s*[:\-–—\.]\s*(.+)$/);
+            const q = (vm ? vm[2] : parts[0]).replace(/^(?:q|clue|question)\s*:\s*/i, '').trim();
+            const a = (parts[1] || '').replace(/^(?:a|ans|answer)\s*:\s*/i, '').trim();
+            const ref = (parts[2] || '').replace(/^(?:ref|verse|scripture)\s*:\s*/i, '').trim();
+            flush();
+            if (inFinal) { fj.q = q; fj.a = a; fj.ref = ref; }
+            else {
+              if (!curCat) addCat(`Category ${categories.length + 1}`);
+              curCat.clues.push({ value: vm ? Number(vm[1]) : VALUES[Math.min(curCat.clues.length, 4)], q, a, ref });
+            }
+            continue;
+          }
+
+          const rMatch = s.match(/^(?:ref|reference|verse|scripture)\s*:\s*(.+)$/i);
+          if (rMatch) {
+            if (inFinal) fj.ref = rMatch[1].trim();
+            else if (pending) pending.ref = rMatch[1].trim();
+            else if (curCat && curCat.clues.length) curCat.clues[curCat.clues.length - 1].ref = rMatch[1].trim();
+            continue;
+          }
+
+          const aMatch = s.match(/^(?:a|ans|answer)\s*:\s*(.+)$/i);
+          if (aMatch) {
+            if (inFinal) fj.a = aMatch[1].trim();
+            else {
+              if (!pending) pending = { q: '', a: '', ref: '' };
+              pending.a = aMatch[1].trim();
+            }
+            continue;
+          }
+
+          const qMatch = s.match(/^(?:\$?(100|200|300|400|500)\s*[:\-–—\.]?\s*)?(?:q|clue|question)\s*:\s*(.+)$/i);
+          const vMatch = s.match(/^\$?(100|200|300|400|500)\s*[:\-–—\.]\s*(.+)$/);
+          if (qMatch) {
+            flush();
+            let qBody = qMatch[2].trim();
+            let aBody = '';
+            const inA = qBody.match(/^(.*?)\s+(?:A|Ans|Answer)\s*:\s*(.+)$/i);
+            if (inA) { qBody = inA[1].trim(); aBody = inA[2].trim(); }
+            pending = { value: qMatch[1] ? Number(qMatch[1]) : undefined, q: qBody, a: aBody, ref: '' };
+            continue;
+          }
+          if (vMatch) {
+            flush();
+            pending = { value: Number(vMatch[1]), q: vMatch[2].trim(), a: '', ref: '' };
+            continue;
+          }
+
+          const isHeader =
+            !inFinal && !pending && s.length <= 50 && !s.includes('?') &&
+            (s.endsWith(':') || (i + 1 < lines.length && /^(?:\$?100|Q:|Clue:|Question:|##)/i.test(lines[i + 1].trim())));
+          if (isHeader) { addCat(s.replace(/:$/, '')); continue; }
+
+          if (pending && pending.q && !pending.a && /^who\s|^what\s|^where\s|^when\s/i.test(s)) {
+            pending.a = s;
+            continue;
+          }
+          if (pending && !pending.a) pending.q = (pending.q ? pending.q + ' ' : '') + s;
+          else if (inFinal && !fj.q) fj.q = s;
+          else if (inFinal && !fj.a) fj.a = s;
+        }
+
+        flush();
+        if (!categories.length && !fj.q) return null;
+        return normalizeGame({ title: customTitle || state.game.title, categories, finalJeopardy: fj });
+      }
+
+      function normalizeGame(raw) {
+        const cats = (raw.categories || []).slice(0, 5).map((cat, i) => {
+          const out = VALUES.map((v) => ({ value: v, q: '', a: '', ref: '' }));
+          const unplaced = [];
+          (cat.clues || []).forEach((cl) => {
+            const idx = VALUES.indexOf(Number(cl.value));
+            if (idx !== -1 && !out[idx].q && !out[idx].a) {
+              out[idx] = { value: VALUES[idx], q: (cl.q || '').trim(), a: (cl.a || '').trim(), ref: (cl.ref || '').trim() };
+            } else {
+              unplaced.push(cl);
+            }
+          });
+          unplaced.forEach((cl) => {
+            const slot = out.find((o) => !o.q && !o.a);
+            if (slot) {
+              slot.q = (cl.q || '').trim();
+              slot.a = (cl.a || '').trim();
+              slot.ref = (cl.ref || '').trim();
+            }
+          });
+          return { name: (cat.name || `Category ${i + 1}`).trim(), clues: out };
+        });
+        while (cats.length < 5) {
+          cats.push({ name: `Category ${cats.length + 1}`, clues: VALUES.map((v) => ({ value: v, q: '', a: '', ref: '' })) });
+        }
+        const fj = raw.finalJeopardy || {};
+        return {
+          title: raw.title || state.game.title || 'Christmas Jeopardy',
+          isSample: false,
+          categories: cats,
+          finalJeopardy: { category: (fj.category || 'Final').trim(), q: (fj.q || '').trim(), a: (fj.a || '').trim(), ref: (fj.ref || '').trim() }
+        };
+      }
+
+      function updatePreview() {
+        const val = document.getElementById('pasteInput').value;
+        const box = document.getElementById('pastePreview');
+        const cnt = document.getElementById('previewCount');
+        parsedDraft = parseBulk(val);
+        if (!parsedDraft) {
+          box.innerHTML = '<div class="preview-empty">Preview appears here.</div>';
+          cnt.textContent = '';
+          return;
+        }
+        const total = parsedDraft.categories.reduce((a, c) => a + c.clues.filter((x) => x.q.trim()).length, 0);
+        const hasF = Boolean(parsedDraft.finalJeopardy.q.trim());
+        cnt.textContent = `${total}/25${hasF ? ' + Final' : ''}`;
+        box.innerHTML = '';
+
+        const st = document.createElement('div');
+        st.className = 'p-status ' + (total === 25 && hasF ? 'ok' : 'warn');
+        st.textContent = total === 25 && hasF ? 'Ready' : `${total}/25 clues${hasF ? '' : ' \u00B7 no Final'}`;
+        box.appendChild(st);
+
+        parsedDraft.categories.forEach((cat) => {
+          const filled = cat.clues.filter((x) => x.q.trim()).length;
+          const d = document.createElement('div');
+          d.className = 'p-cat';
+          const h = document.createElement('div');
+          h.className = 'p-head';
+          const n = document.createElement('span');
+          n.textContent = cat.name;
+          const c = document.createElement('span');
+          c.textContent = `${filled}/5`;
+          h.appendChild(n);
+          h.appendChild(c);
+          d.appendChild(h);
+          cat.clues.forEach((cl) => {
+            if (!cl.q.trim()) return;
+            const r = document.createElement('div');
+            r.className = 'p-row';
+            r.textContent = `$${cl.value}  ${cl.q.slice(0, 62)}${cl.q.length > 62 ? '\u2026' : ''} \u2192 ${cl.a}`;
+            d.appendChild(r);
+          });
+          box.appendChild(d);
+        });
+        if (hasF) {
+          const d = document.createElement('div');
+          d.className = 'p-cat';
+          const h = document.createElement('div');
+          h.className = 'p-head';
+          h.textContent = `Final: ${parsedDraft.finalJeopardy.category}`;
+          d.appendChild(h);
+          const r = document.createElement('div');
+          r.className = 'p-row';
+          r.textContent = `${parsedDraft.finalJeopardy.q} \u2192 ${parsedDraft.finalJeopardy.a}`;
+          d.appendChild(r);
+          box.appendChild(d);
+        }
+      }
+
+      function serialize(game) {
+        const lines = [`Title: ${game.title}`];
+        game.categories.forEach((cat) => {
+          lines.push('', `Category: ${cat.name}`);
+          cat.clues.forEach((cl) => {
+            lines.push(`${cl.value}: ${cl.q} | ${cl.a}${cl.ref && cl.ref.trim() ? ' | ' + cl.ref.trim() : ''}`);
+          });
+        });
+        const fj = game.finalJeopardy;
+        lines.push('', `Final Jeopardy: ${fj.category || 'Final'}`, `${fj.q} | ${fj.a}${fj.ref && fj.ref.trim() ? ' | ' + fj.ref.trim() : ''}`);
+        return lines.join('\n');
+      }
+
+      function renderForm() {
+        document.getElementById('titleInput').value = state.game.title || '';
+        const c = document.getElementById('formContainer');
+        c.innerHTML = '';
+        state.game.categories.forEach((cat, ci) => {
+          const b = document.createElement('div');
+          b.className = 'block';
+          const ni = document.createElement('input');
+          ni.type = 'text';
+          ni.className = 'input';
+          ni.value = cat.name;
+          ni.placeholder = `Category ${ci + 1}`;
+          ni.style.fontWeight = '600';
+          ni.addEventListener('input', () => {
+            state.game.categories[ci].name = ni.value;
+            state.game.isSample = false;
+            save();
+          });
+          b.appendChild(ni);
+          cat.clues.forEach((cl, ri) => {
+            const row = document.createElement('div');
+            row.className = 'form-row';
+            const v = document.createElement('div');
+            v.className = 'form-val';
+            v.textContent = `$${cl.value}`;
+            const qi = document.createElement('input');
+            qi.type = 'text';
+            qi.className = 'input';
+            qi.placeholder = 'Clue';
+            qi.value = cl.q;
+            qi.addEventListener('input', () => { state.game.categories[ci].clues[ri].q = qi.value; state.game.isSample = false; save(); });
+            const ai = document.createElement('input');
+            ai.type = 'text';
+            ai.className = 'input span-m';
+            ai.placeholder = 'Answer';
+            ai.value = cl.a;
+            ai.addEventListener('input', () => { state.game.categories[ci].clues[ri].a = ai.value; state.game.isSample = false; save(); });
+            const ref = document.createElement('input');
+            ref.type = 'text';
+            ref.className = 'input span-m';
+            ref.placeholder = 'Verse';
+            ref.value = cl.ref || '';
+            ref.addEventListener('input', () => { state.game.categories[ci].clues[ri].ref = ref.value; state.game.isSample = false; save(); });
+            row.appendChild(v);
+            row.appendChild(qi);
+            row.appendChild(ai);
+            row.appendChild(ref);
+            b.appendChild(row);
+          });
+          c.appendChild(b);
+        });
+
+        const fj = state.game.finalJeopardy;
+        const fb = document.createElement('div');
+        fb.className = 'block';
+        fb.style.borderColor = 'var(--line-gold)';
+        const fci = document.createElement('input');
+        fci.type = 'text';
+        fci.className = 'input';
+        fci.placeholder = 'Final Category';
+        fci.value = fj.category || '';
+        fci.style.fontWeight = '600';
+        fci.addEventListener('input', () => { state.game.finalJeopardy.category = fci.value; state.game.isSample = false; save(); });
+        fb.appendChild(fci);
+        const frow = document.createElement('div');
+        frow.className = 'form-row';
+        const fl = document.createElement('div');
+        fl.className = 'form-val';
+        fl.textContent = 'Final';
+        const fq = document.createElement('input');
+        fq.type = 'text';
+        fq.className = 'input';
+        fq.placeholder = 'Clue';
+        fq.value = fj.q || '';
+        fq.addEventListener('input', () => { state.game.finalJeopardy.q = fq.value; state.game.isSample = false; save(); });
+        const fa = document.createElement('input');
+        fa.type = 'text';
+        fa.className = 'input span-m';
+        fa.placeholder = 'Answer';
+        fa.value = fj.a || '';
+        fa.addEventListener('input', () => { state.game.finalJeopardy.a = fa.value; state.game.isSample = false; save(); });
+        const fr = document.createElement('input');
+        fr.type = 'text';
+        fr.className = 'input span-m';
+        fr.placeholder = 'Verse';
+        fr.value = fj.ref || '';
+        fr.addEventListener('input', () => { state.game.finalJeopardy.ref = fr.value; state.game.isSample = false; save(); });
+        frow.appendChild(fl);
+        frow.appendChild(fq);
+        frow.appendChild(fa);
+        frow.appendChild(fr);
+        fb.appendChild(frow);
+        c.appendChild(fb);
+      }
+
+      function switchTab(name) {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
+        if (name === 'form') renderForm();
+      }
+
+      function openEditor() {
+        switchTab('paste');
+        renderForm();
+        document.getElementById('editorModal').classList.add('open');
+      }
+
+      function closeEditor() {
+        state.game.title = document.getElementById('titleInput').value.trim() || state.game.title || 'Christmas Jeopardy';
+        save();
+        render();
+        document.getElementById('editorModal').classList.remove('open');
+      }
+
+      // Gentle falling snow
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
+      let flakes = [];
+
+      function makeFlake(randY) {
+        return {
+          x: Math.random() * window.innerWidth,
+          y: randY ? Math.random() * window.innerHeight : -8,
+          r: 0.9 + Math.random() * 2.2,
+          vy: 0.35 + Math.random() * 0.75,
+          vx: (Math.random() - 0.5) * 0.3,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.006 + Math.random() * 0.012,
+          alpha: 0.25 + Math.random() * 0.5
+        };
+      }
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const target = Math.min(80, Math.max(36, Math.floor((window.innerWidth * window.innerHeight) / 19000)));
+        flakes = Array.from({ length: target }, () => makeFlake(true));
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += f.speed;
+          f.x += f.vx + Math.sin(f.phase) * 0.22;
+          f.y += f.vy;
+          if (f.y > canvas.height + 8) flakes[i] = makeFlake(false);
+          if (f.x > canvas.width + 8) f.x = -8;
+          if (f.x < -8) f.x = canvas.width + 8;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Events
+      document.getElementById('openEditorBtn').addEventListener('click', openEditor);
+      document.getElementById('closeEditorBtn').addEventListener('click', closeEditor);
+      document.getElementById('saveEditorBtn').addEventListener('click', closeEditor);
+      document.getElementById('finalBtn').addEventListener('click', openFinal);
+      document.getElementById('closeFinalBtn').addEventListener('click', closeFinal);
+
+      document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+      document.getElementById('addTeamBtn').addEventListener('click', () => {
+        if (state.teams.length >= 6) return;
+        state.teams.push({ id: `t${Date.now()}`, name: `Team ${state.teams.length + 1}`, score: 0 });
+        save();
+        renderTeams();
+      });
+
+      document.getElementById('stepSelect').addEventListener('change', (e) => {
+        state.scoreStep = Number(e.target.value) || 100;
+        save();
+        renderTeams();
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (!lastScores) return;
+        lastScores.forEach((s) => {
+          const t = state.teams.find((x) => x.id === s.id);
+          if (t) t.score = s.score;
+        });
+        lastScores = null;
+        save();
+        render();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        confirmDialog('Reset game?', 'Scores and used tiles will reset. Questions stay saved.', () => {
+          state.used = {};
+          state.teams.forEach((t) => { t.score = 0; });
+          state.finalWagers = {};
+          state.finalOutcomes = {};
+          state.finalApplied = false;
+          lastScores = null;
+          save();
+          render();
+          toast('Reset');
+        }, 'Reset');
+      });
+
+      document.getElementById('closeClueBtn').addEventListener('click', closeClue);
+      document.getElementById('doneClueBtn').addEventListener('click', closeClue);
+      document.getElementById('revealBtn').addEventListener('click', toggleAnswer);
+      document.getElementById('toggleUsedBtn').addEventListener('click', () => {
+        if (!activeClue) return;
+        const k = `${activeClue.c}-${activeClue.r}`;
+        state.used[k] = !state.used[k];
+        save();
+        document.getElementById('toggleUsedBtn').textContent = state.used[k] ? 'Restore' : 'Mark Used';
+        render();
+      });
+
+      document.querySelectorAll('.stage-pill').forEach((p) => {
+        p.addEventListener('click', () => { finalStage = p.dataset.stage; renderFinal(); });
+      });
+      document.getElementById('finalPrevBtn').addEventListener('click', () => {
+        finalStage = finalStage === 'answer' ? 'clue' : 'wager';
+        renderFinal();
+      });
+      document.getElementById('finalNextBtn').addEventListener('click', () => {
+        finalStage = finalStage === 'wager' ? 'clue' : 'answer';
+        renderFinal();
+      });
+      document.getElementById('finalApplyBtn').addEventListener('click', () => {
+        const apply = () => {
+          snapshot();
+          state.teams.forEach((t) => {
+            const w = Number(state.finalWagers[t.id] || 0);
+            if (state.finalOutcomes[t.id] === 'right') t.score += w;
+            else if (state.finalOutcomes[t.id] === 'wrong') t.score -= w;
+          });
+          state.finalApplied = true;
+          save();
+          render();
+          renderFinal();
+        };
+        if (state.finalApplied) confirmDialog('Apply again?', 'Scores were already applied once.', apply, 'Apply');
+        else apply();
+      });
+
+      document.getElementById('pasteInput').addEventListener('input', updatePreview);
+      document.getElementById('copyCurrentBtn').addEventListener('click', () => {
+        document.getElementById('pasteInput').value = serialize(state.game);
+        updatePreview();
+      });
+      document.getElementById('templateBtn').addEventListener('click', () => {
+        const lines = ['Title: Christmas Jeopardy'];
+        for (let i = 1; i <= 5; i++) {
+          lines.push('', `Category: Category ${i}`);
+          VALUES.forEach((v) => lines.push(`${v}: Clue | Answer`));
+        }
+        lines.push('', 'Final Jeopardy: Category', 'Clue | Answer');
+        document.getElementById('pasteInput').value = lines.join('\n');
+        updatePreview();
+      });
+      document.getElementById('applyPasteBtn').addEventListener('click', () => {
+        if (!parsedDraft) return toast('Paste questions first');
+        state.game = parsedDraft;
+        state.used = {};
+        state.finalWagers = {};
+        state.finalOutcomes = {};
+        state.finalApplied = false;
+        save();
+        renderForm();
+        render();
+        document.getElementById('editorModal').classList.remove('open');
+        toast('Loaded');
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.game, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(state.game.title || 'jeopardy').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importInput').click());
+      document.getElementById('importInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            state.game = normalizeGame(JSON.parse(r.result));
+            state.used = {};
+            state.finalWagers = {};
+            state.finalOutcomes = {};
+            state.finalApplied = false;
+            save();
+            renderForm();
+            render();
+            toast('Imported');
+          } catch { toast('Invalid file'); }
+          e.target.value = '';
+        };
+        r.readAsText(f);
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        confirmDialog('Clear clues?', 'All categories and clues will be emptied.', () => {
+          state.game = {
+            title: state.game.title || 'Christmas Jeopardy',
+            isSample: false,
+            categories: [1, 2, 3, 4, 5].map((n) => ({ name: `Category ${n}`, clues: VALUES.map((v) => ({ value: v, q: '', a: '', ref: '' })) })),
+            finalJeopardy: { category: 'Final', q: '', a: '', ref: '' }
+          };
+          state.used = {};
+          save();
+          renderForm();
+          render();
+          toast('Cleared');
+        }, 'Clear');
+      });
+
+      document.getElementById('restoreBtn').addEventListener('click', () => {
+        confirmDialog('Restore sample?', 'Current clues will be replaced with the sample game.', () => {
+          state.game = clone(DEFAULT_GAME);
+          state.used = {};
+          state.finalWagers = {};
+          state.finalOutcomes = {};
+          state.finalApplied = false;
+          save();
+          renderForm();
+          render();
+          toast('Restored');
+        }, 'Restore');
+      });
+
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        const fn = confirmFn;
+        closeConfirm();
+        if (fn) fn();
+      });
+
+      ['clueModal', 'finalModal', 'editorModal', 'confirmModal'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id !== id) return;
+          if (id === 'clueModal') closeClue();
+          else if (id === 'finalModal') closeFinal();
+          else if (id === 'editorModal') closeEditor();
+          else closeConfirm();
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (e.key === 'Escape') {
+          if (document.getElementById('confirmModal').classList.contains('open')) closeConfirm();
+          else if (document.getElementById('clueModal').classList.contains('open')) closeClue();
+          else if (document.getElementById('finalModal').classList.contains('open')) closeFinal();
+          else if (document.getElementById('editorModal').classList.contains('open')) closeEditor();
+          return;
+        }
+        if (!typing && document.getElementById('clueModal').classList.contains('open') && (e.key === ' ' || e.key === 'Enter')) {
+          e.preventDefault();
+          toggleAnswer();
+        }
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      tick();
+      render();
+    })();
+  </script>
+</body>
+</html>
