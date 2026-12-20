@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Christmas Jeopardy</title>
+  <title>Jeopardy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -1037,7 +1037,7 @@
 
   <div class="app">
     <header class="header">
-      <h1 class="title" id="gameTitle">Christmas Jeopardy</h1>
+      <h1 class="title" id="gameTitle">Jeopardy</h1>
       <div class="header-actions">
         <button class="btn" id="openEditorBtn" type="button">Edit</button>
         <button class="btn btn-accent" id="finalBtn" type="button">Final</button>
@@ -1253,69 +1253,69 @@ Clue | Answer | Verse"
 
   <script>
     (() => {
-      const STORAGE_KEY = 'christian_christmas_jeopardy_v1';
+      const STORAGE_KEY = 'christian_christmas_jeopardy_v3';
       const VALUES = [100, 200, 300, 400, 500];
 
       const DEFAULT_GAME = {
-        title: 'Christmas Jeopardy',
-        isSample: true,
+        title: 'Jeopardy',
+        isSample: false,
         categories: [
           {
-            name: 'Prophecies',
+            name: 'Gospel-Centered Life',
             clues: [
-              { value: 100, q: 'This prophet foretold that a virgin would conceive and give birth to a son called Immanuel.', a: 'Who is Isaiah?', ref: 'Isaiah 7:14' },
-              { value: 200, q: 'This minor prophet named Bethlehem Ephrathah as the birthplace of the coming ruler of Israel.', a: 'Who is Micah?', ref: 'Micah 5:2' },
-              { value: 300, q: 'In Isaiah 9:6, the promised child is called Wonderful Counselor, Mighty God, Everlasting Father, and this.', a: 'What is Prince of Peace?', ref: 'Isaiah 9:6' },
-              { value: 400, q: 'Matthew cites Hosea 11:1 when Joseph and Mary bring Jesus back from this country.', a: 'What is Egypt?', ref: 'Matthew 2:15; Hosea 11:1' },
-              { value: 500, q: 'Jeremiah pictured weeping in Ramah, linked to Herod\u2019s decree\u2014whose weeping did Jeremiah name?', a: 'Who is Rachel?', ref: 'Jeremiah 31:15; Matthew 2:17\u201318' }
+              { value: 100, q: 'In Mark 2:17, Jesus answers critics who question why He eats with sinners by comparing Himself to this profession\u2014needed by the sick, not the healthy.', a: 'What is a doctor?', ref: 'Mark 2:13\u201317 (Pretending)' },
+              { value: 200, q: 'In Matthew 18:21\u201322, when Peter asks if forgiving someone seven times is enough, Jesus raises the standard to this number\u2014right before telling a parable about a forgiven servant.', a: 'What is seventy-seven times (or seventy times seven)?', ref: 'Matthew 18:21\u201335 (Forgiveness)' },
+              { value: 300, q: 'In Galatians 5:13\u201314, Paul warns believers not to use their freedom for selfishness, saying the entire law is fulfilled in keeping this one command.', a: 'What is \u201CLove your neighbor as yourself\u201D?', ref: 'Galatians 5:13\u201315 (Mission)' },
+              { value: 400, q: 'Before listing qualities like self-control, perseverance, and love to grow in, 2 Peter 1:3 grounds us by saying God\u2019s divine power has already given us everything we need for this.', a: 'What is a godly life (or life and godliness)?', ref: '2 Peter 1:3\u20138 (Performing)' },
+              { value: 500, q: 'In Romans 10:2, Paul says people trying to earn God\u2019s favor through the law have plenty of zeal for God, yet their zeal is missing this.', a: 'What is knowledge?', ref: 'Romans 10:1\u20134 (Law & Gospel)' }
             ]
           },
           {
-            name: 'Nativity',
+            name: 'Quotes (Anyone from TCCC)',
             clues: [
-              { value: 100, q: 'This angel visited both Zechariah and Mary to announce the coming births of John and Jesus.', a: 'Who is Gabriel?', ref: 'Luke 1:19, 26' },
-              { value: 200, q: 'Because there was no guest room available in Bethlehem, Mary laid newborn Jesus in this.', a: 'What is a manger?', ref: 'Luke 2:7' },
-              { value: 300, q: 'This Roman emperor issued the census decree that brought Joseph and Mary to Bethlehem.', a: 'Who is Caesar Augustus?', ref: 'Luke 2:1' },
-              { value: 400, q: 'When Mary greeted Elizabeth, baby John the Baptist did this inside Elizabeth\u2019s womb.', a: 'What is leaped for joy?', ref: 'Luke 1:41, 44' },
-              { value: 500, q: 'These two devout people at the temple praised God when Joseph and Mary presented baby Jesus.', a: 'Who are Simeon and Anna?', ref: 'Luke 2:25\u201338' }
+              { value: 100, q: '"My dad is like the orphan"', a: 'Who is Neal?', ref: '' },
+              { value: 200, q: '"I don\u2019t trust little boys"', a: 'Who is Daniel?', ref: '' },
+              { value: 300, q: '"If another word comes out of your mouth I will demolish you"', a: 'Who is Sean?', ref: '' },
+              { value: 400, q: '"Reap the consequences of my aura farming"', a: 'Who is Karen?', ref: '' },
+              { value: 500, q: '"Are you going to finish that Chipotle" (hint: this is a child)', a: 'Who is Christian?', ref: '' }
             ]
           },
           {
-            name: 'Carols',
+            name: 'General Facts',
             clues: [
-              { value: 100, q: '\u201CSleep in heavenly peace\u201D closes the first verse of this carol written in Austria in 1818.', a: 'What is \u201CSilent Night\u201D?', ref: 'Luke 2:12' },
-              { value: 200, q: 'Charles Wesley wrote this carol proclaiming, \u201CGlory to the newborn King!\u201D', a: 'What is \u201CHark! The Herald Angels Sing\u201D?', ref: 'Luke 2:14' },
-              { value: 300, q: 'Isaac Watts\u2019 carol \u201CJoy to the World\u201D was inspired by this Old Testament Psalm.', a: 'What is Psalm 98?', ref: 'Psalm 98:4\u20139' },
-              { value: 400, q: 'This carol invites believers to \u201Ccome and behold Him, born the King of angels.\u201D', a: 'What is \u201CO Come, All Ye Faithful\u201D?', ref: 'Luke 2:15\u201316' },
-              { value: 500, q: 'In \u201CO Holy Night,\u201D finish the line: \u201CLong lay the world in sin and error pining, till He appeared and\u2026\u201D', a: 'What is \u201Cthe soul felt its worth\u201D?', ref: 'John 1:14' }
+              { value: 100, q: 'The 3 youth kids baptized this Thanksgiving', a: 'Who are Lexie, Andrew, and Neal?', ref: '' },
+              { value: 200, q: 'Name of Ms. Peiyi\u2019s 2 children', a: 'Who are Hannah and Jaden?', ref: '' },
+              { value: 300, q: 'The 3 worship songs played this morning', a: 'What are O Come, All Ye Faithful, O Come, All You Unfaithful, and Heart of Worship?', ref: '' },
+              { value: 400, q: 'How many birthdays in this group (middle/high school only) did we celebrate this semester (August\u2013December)?', a: 'What is 5? (Isaac, Neal, Esther, Lexie, Tiffany)', ref: '' },
+              { value: 500, q: 'How many names in this group (middle/high school only) are mentioned in the Bible?', a: 'What is 5? (Esther, Hannah, Andrew, Isaac, Samuel)', ref: '' }
             ]
           },
           {
-            name: 'Names',
+            name: 'Christmas',
             clues: [
-              { value: 100, q: 'The name \u201CImmanuel\u201D translates to this three-word promise.', a: 'What is \u201CGod with us\u201D?', ref: 'Matthew 1:23' },
-              { value: 200, q: 'The angel told Joseph to name the child Jesus, from a Hebrew name meaning this.', a: 'What is \u201CThe Lord saves\u201D?', ref: 'Matthew 1:21' },
-              { value: 300, q: 'John 1:1 introduces Jesus not as a baby in a manger, but by this Greek title (\u201CLogos\u201D).', a: 'What is \u201Cthe Word\u201D?', ref: 'John 1:1, 14' },
-              { value: 400, q: 'When the Magi arrived in Jerusalem, they asked where to find the child born with this royal title.', a: 'What is \u201CKing of the Jews\u201D?', ref: 'Matthew 2:2' },
-              { value: 500, q: 'Zechariah\u2019s song in Luke 1 calls the Messiah this shining image that breaks into darkness from on high.', a: 'What is the rising sun (or Dayspring)?', ref: 'Luke 1:78' }
+              { value: 100, q: 'Because there was no guest room available in Bethlehem, Mary laid newborn Jesus in this.', a: 'What is a manger?', ref: 'Luke 2:7' },
+              { value: 200, q: 'Warned in a dream that King Herod wanted to kill the child, Joseph escaped with Mary and Jesus to this country until Herod died.', a: 'What is Egypt?', ref: 'Matthew 2:13\u201315' },
+              { value: 300, q: 'Unable to speak after John was born, Zechariah asked for this object in Luke 1:63 to shock the crowd by writing, \u201CHis name is John.\u201D', a: 'What is a writing tablet?', ref: 'Luke 1:63' },
+              { value: 400, q: 'Revealing that Joseph and Mary couldn\u2019t afford a lamb, Luke 2:24 says they fulfilled the purification law at the temple by offering these.', a: 'What are a pair of doves (or two young pigeons)?', ref: 'Luke 2:24' },
+              { value: 500, q: 'When Jesus was presented at the temple in Luke 2:35, Simeon gave Mary a sobering prophecy that this object would pierce her own soul too.', a: 'What is a sword?', ref: 'Luke 2:35' }
             ]
           },
           {
-            name: 'Journeys',
+            name: 'Brian\u2019s Brain Dump',
             clues: [
-              { value: 100, q: 'Joseph and Mary traveled south from this Galilean town to Bethlehem for the census.', a: 'What is Nazareth?', ref: 'Luke 2:4' },
-              { value: 200, q: 'Alongside gold and frankincense, this fragrant burial resin was the third gift of the Magi.', a: 'What is myrrh?', ref: 'Matthew 2:11' },
-              { value: 300, q: 'Matthew never says there were three Magi\u2014tradition assumes three because of this detail.', a: 'What is the number of gifts?', ref: 'Matthew 2:11' },
-              { value: 400, q: 'The Magi avoided King Herod and returned home by another route because of this.', a: 'What is a warning in a dream?', ref: 'Matthew 2:12' },
-              { value: 500, q: 'Frankincense was burned in temple worship by this group, pointing to Jesus\u2019 role as High Priest.', a: 'Who are the priests?', ref: 'Exodus 30:34\u201336; Hebrews 4:14' }
+              { value: 100, q: 'PSA: Best sleep amount for teens', a: 'What is 8\u201310 hours?', ref: '' },
+              { value: 200, q: 'Aura: An embarrassing moment that happened to Brian in church (Can be anything)', a: '[Can be anything] In 5th grade I was drawing a superhero at church for funs, and I drew this guy with a 10 pack and a high schooler saw my drawing and laughed at me and I didn\u2019t want to come back to church for a month.', ref: '' },
+              { value: 300, q: 'Medical School: Neurodevelopmental condition marked by ongoing patterns of inattention, hyperactivity, and impulsivity; marked dopamine and norepinephrine dysregulation', a: 'What is ADHD?', ref: '' },
+              { value: 400, q: 'Humility: The ones who humble Brian the most (out of middle/high school) (1 boy and 1 girl)', a: 'Who are Andrew and Esther?', ref: '' },
+              { value: 500, q: 'Church Lore: The deacon when Brian first joined youth group', a: 'Who is Ted?', ref: '' }
             ]
           }
         ],
         finalJeopardy: {
           category: 'The Incarnation',
-          q: 'In Philippians 2:7, Jesus made Himself nothing by taking on this very nature.',
-          a: 'What is the very nature of a servant?',
-          ref: 'Philippians 2:6\u20138'
+          q: 'John 14:6: Jesus answered, \u201CI am the ____ and the ____ and the ____. No one comes to the Father except through ____.\u201D',
+          a: 'What is way, truth, life, Me?',
+          ref: 'John 14:6'
         }
       };
 
@@ -1405,8 +1405,8 @@ Clue | Answer | Verse"
       }
 
       function render() {
-        document.getElementById('gameTitle').textContent = state.game.title || 'Christmas Jeopardy';
-        document.title = state.game.title || 'Christmas Jeopardy';
+        document.getElementById('gameTitle').textContent = state.game.title || 'Jeopardy';
+        document.title = state.game.title || 'Jeopardy';
         const usedCount = Object.keys(state.used).filter((k) => state.used[k]).length;
         document.getElementById('finalBtn').classList.toggle('ready', usedCount === 25);
         document.getElementById('stepSelect').value = String(state.scoreStep);
